@@ -8,7 +8,7 @@ H-Facto is the product the public page presents: it follows the operational data
 a business already produces, connects the signals, and helps the business
 understand what is changing, what deserves attention, and what to do next.
 
-- Production site: https://trailda-dss.vercel.app/
+- Production site: https://trailda.business/
 - Book a session: https://calendar.app.google/1SVu6faw9GNBHzxb7
 
 ## Tech
