@@ -390,13 +390,12 @@ export default function App() {
         <section className="hero" id="top">
           <div className="container hero-grid">
             <div className="hero-copy">
-              <p className="eyebrow">H-Facto by TrailDa</p>
-              <h1>See what is happening across your business, before it becomes a problem.</h1>
+              <p className="eyebrow"><span className="eyebrow-mark" aria-hidden="true" /><span className="eyebrow-copy">TRAILDA <span className="eyebrow-divider">/</span> OPERATIONAL INTELLIGENCE</span></p>
+              <h1>See what is changing across your business, before it becomes a problem.</h1>
               <p className="lede">
-                H-Facto is TrailDa&apos;s real-time operational monitoring and intelligence
-                capability. It follows the data your business already produces, connects the
-                signals, and helps you understand what is changing, what deserves attention, and
-                what to do next.
+                TrailDa brings operational data and context together to help businesses see what
+                matters and decide what to do next. H-Facto is its first monitoring and intelligence
+                capability.
               </p>
               <div className="hero-actions">
                 <a className="btn btn-secondary" href="#how-it-works">
@@ -413,6 +412,10 @@ export default function App() {
                 system, a change emerging, a signal surfaced, a next step visible. */}
             <div className="hero-visual" ref={diagramRef}>
               <div className="diagram">
+                <div className="diagram-meta" aria-hidden="true">
+                  <span>TrailDa / Signal map</span>
+                  <span>Illustrative view</span>
+                </div>
                 <div className="diagram-stage" aria-hidden="true">
                   <div className="signal-layer">
                     <span className="signal s1" />
@@ -432,6 +435,10 @@ export default function App() {
                     <path className="path p2" d="M280 70 L170 150" stroke="url(#pathGrad)" />
                     <path className="path p3" d="M50 260 L150 170" stroke="url(#pathGrad)" />
                     <path className="path p4" d="M275 255 L170 170" stroke="url(#pathGrad)" />
+                    <path className="signal-route route-one" d="M40 60 L150 150" />
+                    <path className="signal-route route-two" d="M275 255 L170 170" />
+                    <circle className="node-halo halo-a" cx="40" cy="60" r="15" />
+                    <circle className="node-halo halo-d" cx="275" cy="255" r="15" />
                     <circle className="core-ring" cx="160" cy="160" r="46" />
                     <circle className="core" cx="160" cy="160" r="30" />
                     <circle className="core-dot" cx="160" cy="160" r="6" />
@@ -443,6 +450,10 @@ export default function App() {
                     <circle className="node surf f2" cx="205" cy="118" r="5" />
                     <circle className="node surf f3" cx="112" cy="212" r="5" />
                     <circle className="node surf f4" cx="208" cy="208" r="5" />
+                    <rect className="insight-tag" x="188" y="139" width="74" height="42" rx="8" />
+                    <path className="insight-lines" d="M198 151h52 M198 159h42 M198 167h33" />
+                    <path className="insight-route" d="M160 208 C160 235 181 250 210 250" />
+                    <path className="insight-arrow" d="m204 244 7 6-7 6" />
                   </svg>
                 </div>
 
@@ -582,11 +593,10 @@ export default function App() {
             <h2>Built from operational experience.</h2>
             <div className="prose">
               <p>
-                TrailDa grew out of the founder&apos;s engineering background in agricultural and
-                environmental systems, later work across energy-system operations, facility
-                management and finance, and data engineering practice. Across each of those settings
-                the same pattern appeared: many moving parts, and important activity that is easy to
-                miss when too much is happening at once.
+                Across agriculture, energy systems, facilities and finance, the founder saw how
+                easily important activity gets lost when operations are spread across too many
+                moving parts. That experience now informs TrailDa&apos;s broader operational-intelligence
+                platform.
               </p>
               <p>
                 Those experiences shaped a focus on reliable data infrastructure and operational
