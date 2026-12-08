@@ -970,7 +970,6 @@ p {
     transparent
   );
   transform: translateX(-80px);
-  animation: pipelineSignal 5s linear infinite;
   pointer-events: none;
 }
 @keyframes pipelineSignal {

@@ -408,15 +408,17 @@ export default function App() {
     return () => io.disconnect()
   }, [])
 
-  // Box cascade + flow line: one rAF drives both from the same elapsed time, so the
-  // line travels left-to-right and each box offsets exactly as the line reaches it.
-  // Box 2 up, 3 down, 4 up, 5 down. They accumulate and stay. Box 1 stays flat.
+  // Box cascade + flow line: one rAF drives both from one clock.
+  // The line loops: crosses the row, boxes accumulate 2 up / 3 down / 4 up / 5 down,
+  // then reset and repeat. Box 1 stays flat.
   useEffect(() => {
     let raf = 0
     let running = true
-    const CYCLE_MS = 5000
-    const TRAVEL_MS = 4200          // time for the line to cross the row
+    const LOOP_MS = 5200            // full loop: travel + short hold
+    const TRAVEL_MS = 4000          // time to cross the row
+    const HOLD_MS = 1200            // pause before looping
     const DURATION = 1120           // pipeline width in px
+
     const step = () => {
       if (!running) return
       raf = requestAnimationFrame(step)
@@ -428,32 +430,40 @@ export default function App() {
       const pipeRect = pipe.getBoundingClientRect()
       const boxW = pipeRect.width / 5
 
-      // Where in the cycle are we? Start only when the section is near the viewport.
-      const rect = pipe.getBoundingClientRect()
-      const inView = rect.top < window.innerHeight * 0.9 && rect.bottom > 0
-      // Use a local clock that starts when the section first comes into view
-      if (!step.activated && inView) {
-        step.activated = true
-        step.startAt = performance.now()
+      // Local clock that starts the first time the section is in view
+      if (!step.startAt) {
+        const rect = pipe.getBoundingClientRect()
+        if (rect.top < window.innerHeight * 0.9 && rect.bottom > 0) {
+          step.startAt = performance.now()
+        }
       }
-      const t = step.activated ? (performance.now() - step.startAt) : -1
-      // line translateX from -80 to 1120 over TRAVEL_MS, then hold off-screen
-      let x = -80
-      if (t >= 0 && t <= TRAVEL_MS) {
+      if (!step.startAt) return
+      let t = performance.now() - step.startAt
+      // Loop
+      if (t >= LOOP_MS) {
+        step.startAt = performance.now()
+        t = 0
+      }
+      let x
+      if (t < TRAVEL_MS) {
         x = -80 + (DURATION + 80) * (t / TRAVEL_MS)
-      } else if (t > TRAVEL_MS) {
-        x = DURATION + 80
+      } else {
+        x = DURATION + 80            // parked off the right edge during the hold
       }
       lineEl.style.transform = `translateX(${x}px)`
 
-      // Which box is the line centre over?
-      const lineCenter = x + 30
+      // Which box is the line centre over? Only while travelling.
       let idx = -1
-      if (lineCenter >= 0 && lineCenter < pipeRect.width) {
-        idx = Math.floor(lineCenter / boxW)
+      if (t < TRAVEL_MS) {
+        const lineCenter = x + 30
+        if (lineCenter >= 0 && lineCenter < pipeRect.width) {
+          idx = Math.floor(lineCenter / boxW)
+        }
       }
       const steps = pipe.querySelectorAll('.pipeline-step')
-      const applied = idx < 0 ? steps.length - 1 : Math.max(idx, 0)
+      // Accumulate while the line advances; reset all at the wrap (t just after 0)
+      const reset = t < 30
+      const applied = reset ? -1 : (idx < 0 ? steps.length - 1 : Math.max(idx, 0))
       steps.forEach((el, i) => {
         if (i === 0) return
         const on = i <= applied
