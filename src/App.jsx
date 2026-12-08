@@ -115,6 +115,7 @@ export default function App() {
   const closeRef = useRef(null)
   const wasOpenRef = useRef(false)
   const chatRowsRef = useRef({})
+  const pipelineRef = useRef(null)
 
   // A full-screen overlay has to behave like a dialog, not a dropdown. Escape
   // closes it and returns focus to the control that opened it, the page cannot
@@ -409,11 +410,85 @@ export default function App() {
   }, [])
 
   // Box cascade + flow line.
-  // The line starts at box 1's left edge, travels to box 2's left edge while box 2
-  // offsets (up), then box 3's (down), box 4's (up), box 5's (down), then loops back
-  // to box 1's left edge. The line's position is driven by the same clock that
-  // triggers each box's offset, so they stay in sync. Box 1 stays flat.
+  // One rAF clock drives both. The line starts at box 1's left edge and travels
+  // to box 5's left edge over 4s. As it passes each box's centre that box steps
+  // off the row (2 up, 3 down, 4 up, 5 down) and the offsets accumulate, so the
+  // line rides the plane of the box it is over. The line holds at box 5, then
+  // the cycle restarts: every box settles flat and the line returns to box 1's
+  // edge. Box 1 never moves. Box transitions use CSS easing, not per-frame writes.
+  useEffect(() => {
+    const root = pipelineRef.current?.parentElement
+    if (!root) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (reduce.matches) return
+    const line = root.querySelector('.pipeline-line')
+    if (!line) return
+    const steps = Array.from(root.querySelectorAll('.pipeline-step'))
+    if (steps.length < 2) return
 
+    const cycleMs = 5200
+    const travelMs = 4000
+    let raf = 0
+    let running = true
+    let lastIdx = 0
+    let prevT = 0
+
+    const loop = () => {
+      if (!running) return
+      raf = requestAnimationFrame(loop)
+      const t = (performance.now() % cycleMs) / 1000 // seconds, 0..cycleMs/1000
+
+      // Detect the wrap and settle everything flat.
+      if (prevT > t && prevT > 0) {
+        steps.forEach((el, i) => {
+          if (i === 0) return
+          el.style.transform = 'translateY(0)'
+          el.dataset.offset = 'false'
+        })
+        lastIdx = 0
+      }
+      prevT = t
+
+      const inTravel = t < travelMs / 1000
+      const progress = inTravel ? t / (travelMs / 1000) : 1
+
+      const rootRect = root.getBoundingClientRect()
+      // Force a reflow so the lefts are current: the boxes we moved last frame
+      // otherwise shift the measured positions and the line overshoots.
+      void root.offsetHeight
+      const lefts = steps.map((el) => el.getBoundingClientRect().left - rootRect.left)
+      const travelX = lefts[0] + progress * (lefts[steps.length - 1] - lefts[0])
+
+      // Last box whose centre the line has reached.
+      let idx = 0
+      for (let i = 0; i < steps.length; i++) {
+        if (travelX >= lefts[i] + steps[i].offsetWidth / 2) idx = i
+      }
+
+      // Only touch a box when the set of offset boxes changes, so the CSS
+      // transition can ease each box into its new plane.
+      if (idx > lastIdx) {
+        for (let i = lastIdx + 1; i <= idx && i < steps.length; i++) {
+          const dir = i % 2 === 1 ? -1 : 1
+          steps[i].style.transform = `translateY(${dir * 26}px)`
+          steps[i].dataset.offset = 'true'
+        }
+        lastIdx = idx
+      }
+
+      // Ride the plane of the box under the line.
+      const under = steps[Math.min(idx, steps.length - 1)]
+      const r = under.getBoundingClientRect()
+      line.style.top = `${r.top - rootRect.top}px`
+      line.style.height = `${r.height}px`
+      line.style.transform = `translateX(${travelX - lefts[0] - line.offsetWidth / 2}px)`
+    }
+    raf = requestAnimationFrame(loop)
+    return () => {
+      running = false
+      cancelAnimationFrame(raf)
+    }
+  }, [])
 
   // Scroll-spy: mark the nav link whose section is currently in view so the
   // pill shows a selected tab. Skipped under reduced-motion; the links still
@@ -783,7 +858,9 @@ export default function App() {
               H-Facto follows the same path TrailDa uses across the platform: take the data a
               business already generates, make it reliable, and turn it into intelligence.
             </p>
-            <ol className="pipeline">
+            <div className="pipeline-wrap">
+              <div className="pipeline-line" aria-hidden="true" />
+              <ol className="pipeline" ref={pipelineRef}>
                 {PIPELINE.map((stage, i) => (
                   <li
                     className="pipeline-step"
@@ -796,6 +873,7 @@ export default function App() {
                   </li>
                 ))}
               </ol>
+              </div>
             <p className="section-foot">
               <TypeText text="The platform works with existing operational data rather than requiring complex new infrastructure." speed={26} />
             </p>
