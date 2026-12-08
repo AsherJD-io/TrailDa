@@ -413,77 +413,7 @@ export default function App() {
   // offsets (up), then box 3's (down), box 4's (up), box 5's (down), then loops back
   // to box 1's left edge. The line's position is driven by the same clock that
   // triggers each box's offset, so they stay in sync. Box 1 stays flat.
-  useEffect(() => {
-    let raf = 0
-    let running = true
-    const BOX_COUNT = 5
-    const BOX_W = 224               // grid column width (1120/5)
-    const PHASE_MS = 1100           // time per box: travel + hold
-    const LOOP_MS = BOX_COUNT * PHASE_MS
 
-    const step = () => {
-      if (!running) return
-      raf = requestAnimationFrame(step)
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-      const pipe = document.querySelector('.pipeline')
-      if (!pipe) return
-      const lineEl = pipe.parentElement.querySelector('.pipeline-line')
-      if (!lineEl) return
-      const pipeRect = pipe.getBoundingClientRect()
-
-      if (!step.startAt) {
-        const rect = pipe.getBoundingClientRect()
-        if (rect.top < window.innerHeight * 0.9 && rect.bottom > 0) {
-          step.startAt = performance.now()
-        }
-      }
-      if (!step.startAt) return
-      let t = performance.now() - step.startAt
-      if (t >= LOOP_MS) {
-        step.startAt = performance.now()
-        t = 0
-      }
-
-      const phase = Math.min(BOX_COUNT - 1, Math.floor(t / PHASE_MS))
-      const phaseStart = phase * PHASE_MS
-      const p = (t - phaseStart) / PHASE_MS
-
-      // Line: phase 0 = at box1 left (0). Phase k (k>=2) travels from the
-      // previous box's left to this box's left.
-      const fromLeft = phase === 0 ? 0 : (phase - 2) * BOX_W
-      const targetLeft = phase === 0 ? 0 : (phase - 1) * BOX_W
-      const eased = p < 0.55 ? (p / 0.55) * 0.75 : 0.75 + ((p - 0.55) / 0.45) * 0.25
-      const x = fromLeft + (targetLeft - fromLeft) * eased
-      lineEl.style.transform = `translateX(${x}px)`
-
-      // Cumulative offsets: box k (k>=2) is on once phase >= k
-      const steps = pipe.querySelectorAll('.pipeline-step')
-      steps.forEach((el, i) => {
-        if (i === 0) return
-        const on = phase >= i
-        el.dataset.offset = on ? 'true' : 'false'
-        const target = on ? (i % 2 === 1 ? -24 : 24) : 0
-        el.style.transform = `translateY(${target}px)`
-      })
-
-      // Line rides the plane of the box it is over
-      const currentIdx = Math.min(phase, BOX_COUNT - 1)
-      if (currentIdx === 0) {
-        lineEl.style.top = '0px'
-        lineEl.style.height = pipeRect.height + 'px'
-      } else {
-        void steps[0].offsetHeight
-        const er = steps[currentIdx].getBoundingClientRect()
-        lineEl.style.top = er.top - pipeRect.top + 'px'
-        lineEl.style.height = er.height + 'px'
-      }
-    }
-    raf = requestAnimationFrame(step)
-    return () => {
-      running = false
-      cancelAnimationFrame(raf)
-    }
-  }, [])
 
   // Scroll-spy: mark the nav link whose section is currently in view so the
   // pill shows a selected tab. Skipped under reduced-motion; the links still
@@ -853,9 +783,7 @@ export default function App() {
               H-Facto follows the same path TrailDa uses across the platform: take the data a
               business already generates, make it reliable, and turn it into intelligence.
             </p>
-            <div className="pipeline-wrap">
-              <div className="pipeline-line" aria-hidden="true" />
-              <ol className="pipeline">
+            <ol className="pipeline">
                 {PIPELINE.map((stage, i) => (
                   <li
                     className="pipeline-step"
@@ -868,7 +796,6 @@ export default function App() {
                   </li>
                 ))}
               </ol>
-            </div>
             <p className="section-foot">
               <TypeText text="The platform works with existing operational data rather than requiring complex new infrastructure." speed={26} />
             </p>

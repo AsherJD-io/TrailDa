@@ -938,9 +938,6 @@ p {
 }
 
 /* ---------- Pipeline ---------- */
-.pipeline-wrap {
-  position: relative;
-}
 .pipeline {
   position: relative;
   z-index: 1;
@@ -955,23 +952,39 @@ p {
   overflow: visible;
   position: relative;
 }
-/* A single signal travelling left-to-right across the pipeline, reinforcing
-   the sequence from raw data to a next step. Purely decorative. */
-.pipeline-line {
+.pipeline-step:nth-child(2) { animation: pipelineOffset 5s linear infinite 1s; --offset-dir: -1; }
+.pipeline-step:nth-child(3) { animation: pipelineOffset 5s linear infinite 2s; --offset-dir: 1; }
+.pipeline-step:nth-child(4) { animation: pipelineOffset 5s linear infinite 3s; --offset-dir: -1; }
+.pipeline-step:nth-child(5) { animation: pipelineOffset 5s linear infinite 4s; --offset-dir: 1; }
+
+@keyframes pipelineOffset {
+  0%, 10% {
+    transform: translateY(calc(var(--offset-dir, 0) * -26px));
+  }
+  26%, 100% {
+    transform: translateY(0);
+  }
+}
+
+.pipeline::after {
+  content: "";
   position: absolute;
   top: 0;
+  bottom: 0;
   left: 0;
   width: 60px;
-  z-index: 3;
   background: linear-gradient(
     100deg,
     transparent,
-    rgba(20, 184, 172, 0.22),
+    rgba(20, 184, 172, 0.16),
     transparent
   );
   transform: translateX(-80px);
+  animation: pipelineSignal 5s linear infinite;
   pointer-events: none;
 }
+/* A single signal travelling left-to-right across the pipeline, reinforcing
+   the sequence from raw data to a next step. Purely decorative. */
 @keyframes pipelineSignal {
   to {
     transform: translateX(calc(100% + 1000px));
@@ -1418,10 +1431,7 @@ p {
   }
   /* No travelling signal: suppress the sweep on both the horizontal desktop
      layout and the vertical mobile one. Every stage and label stays visible. */
-  .pipeline-line {
-    display: none !important;
-  }
-  .pipeline-step,
+    .pipeline-step,
   .example {
     opacity: 1 !important;
     transform: none !important;
