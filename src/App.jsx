@@ -408,6 +408,62 @@ export default function App() {
     return () => io.disconnect()
   }, [])
 
+  // Box cascade: read the flow line's position each frame and offset the box
+    // the line is currently over, alternating up/down. Box 1 stays flat.
+  useEffect(() => {
+    let raf = 0
+    let running = true
+    const step = () => {
+      if (!running) return
+      raf = requestAnimationFrame(step)
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        pipe.querySelectorAll('.pipeline-step').forEach((el, i) => {
+          if (i === 0) return
+          el.style.transform = 'translateY(0)'
+        })
+        return
+      }
+      const pipe = document.querySelector('.pipeline')
+      if (!pipe) return
+      const line = getComputedStyle(pipe, '::after')
+      const tf = line.transform
+      // parse translateX from "matrix(a, b, c, d, tx, ty)"
+      let x = 0
+      if (tf && tf !== 'none') {
+        const nums = tf.replace(/[^0-9.eE+-]/g, ' ').trim().split(/\s+/).filter(Boolean)
+        // nums = [1, 0, 0, 1, tx, ty]
+        if (nums.length >= 5) x = parseFloat(nums[4]) || 0
+      }
+      const pipeRect = pipe.getBoundingClientRect()
+      // The ::after sits at left:0 of the pipe; translateX moves it.
+      // Boxes span pipe width 5 across.
+      const boxW = pipeRect.width / 5
+      // Find which box the line (center of 60px stripe) is over
+      const lineCenterX = pipeRect.left + x + 30
+      let idx = -1
+      if (lineCenterX >= pipeRect.left && lineCenterX < pipeRect.right) {
+        idx = Math.floor((lineCenterX - pipeRect.left) / boxW)
+      }
+      const steps = pipe.querySelectorAll('.pipeline-step')
+      steps.forEach((el, i) => {
+        // base offset from reveal transition
+        if (i === 0) return
+        let target = 0
+        if (idx === i) {
+          // box2 up, 3 down, 4 up, 5 down (alternating, box 1 flat)
+          const dir = i % 2 === 1 ? -1 : 1  // i=1(box2) up, i=2(box3) down...
+          target = dir * 24
+        }
+        el.style.transform = `translateY(${target}px)`
+      })
+    }
+    raf = requestAnimationFrame(step)
+    return () => {
+      running = false
+      cancelAnimationFrame(raf)
+    }
+  }, [])
+
   // Scroll-spy: mark the nav link whose section is currently in view so the
   // pill shows a selected tab. Skipped under reduced-motion; the links still
   // work as plain anchors.
