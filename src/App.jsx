@@ -450,9 +450,11 @@ export default function App() {
       if (travel) {
         const p = t / TRAVEL_MS
         const eased = p < 0.82 ? p : 0.82 + (1 - 0.82) * (1 - Math.pow(1 - (p - 0.82) / 0.18, 2))
-        x = -80 + (DURATION + 80) * eased
+        // Keep the stripe inside the row: start at -80 (off left), end at DURATION
+        // so its right edge lands exactly on the last box's right edge.
+        x = -80 + DURATION * eased
       } else {
-        x = -80                    // parked back at the start during the hold
+        x = -80                    // parked off the left edge during the hold
       }
       lineEl.style.transform = `translateX(${x}px)`
 
