@@ -416,7 +416,6 @@ export default function App() {
     let running = true
     const LOOP_MS = 5200            // full loop: travel + short hold
     const TRAVEL_MS = 4000          // time to cross the row
-    const HOLD_MS = 1200            // pause before looping
     const DURATION = 1120           // pipeline width in px
 
     const step = () => {
@@ -444,24 +443,28 @@ export default function App() {
         step.startAt = performance.now()
         t = 0
       }
+      const travel = t < TRAVEL_MS
+      // Ease-out near the end so the line decelerates into the wrap instead of
+      // hitting the edge hard. Then it snaps back to the start for the next loop.
       let x
-      if (t < TRAVEL_MS) {
-        x = -80 + (DURATION + 80) * (t / TRAVEL_MS)
+      if (travel) {
+        const p = t / TRAVEL_MS
+        const eased = p < 0.82 ? p : 0.82 + (1 - 0.82) * (1 - Math.pow(1 - (p - 0.82) / 0.18, 2))
+        x = -80 + (DURATION + 80) * eased
       } else {
-        x = DURATION + 80            // parked off the right edge during the hold
+        x = -80                    // parked back at the start during the hold
       }
       lineEl.style.transform = `translateX(${x}px)`
 
       // Which box is the line centre over? Only while travelling.
       let idx = -1
-      if (t < TRAVEL_MS) {
+      if (travel) {
         const lineCenter = x + 30
         if (lineCenter >= 0 && lineCenter < pipeRect.width) {
           idx = Math.floor(lineCenter / boxW)
         }
       }
       const steps = pipe.querySelectorAll('.pipeline-step')
-      // Accumulate while the line advances; reset all at the wrap (t just after 0)
       const reset = t < 30
       const applied = reset ? -1 : (idx < 0 ? steps.length - 1 : Math.max(idx, 0))
       steps.forEach((el, i) => {
