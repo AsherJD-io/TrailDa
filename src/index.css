@@ -952,10 +952,10 @@ p {
   overflow: visible;
   position: relative;
 }
-.pipeline-step:nth-child(2) { animation: pipelineOffset 5s linear infinite 1s; --offset-dir: -1; }
-.pipeline-step:nth-child(3) { animation: pipelineOffset 5s linear infinite 2s; --offset-dir: 1; }
-.pipeline-step:nth-child(4) { animation: pipelineOffset 5s linear infinite 3s; --offset-dir: -1; }
-.pipeline-step:nth-child(5) { animation: pipelineOffset 5s linear infinite 4s; --offset-dir: 1; }
+.pipeline-step:nth-child(2) { animation: pipelineOffset 5s linear infinite 1s; --offset-dir: 1; }
+.pipeline-step:nth-child(3) { animation: pipelineOffset 5s linear infinite 2s; --offset-dir: -1; }
+.pipeline-step:nth-child(4) { animation: pipelineOffset 5s linear infinite 3s; --offset-dir: 1; }
+.pipeline-step:nth-child(5) { animation: pipelineOffset 5s linear infinite 4s; --offset-dir: -1; }
 
 @keyframes pipelineOffset {
   0%, 10% {
