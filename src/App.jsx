@@ -408,15 +408,18 @@ export default function App() {
     return () => io.disconnect()
   }, [])
 
-  // Box cascade + flow line: one rAF drives both from one clock.
-  // The line loops: crosses the row, boxes accumulate 2 up / 3 down / 4 up / 5 down,
-  // then reset and repeat. Box 1 stays flat.
+  // Box cascade + flow line.
+  // The line starts at box 1's left edge, travels to box 2's left edge while box 2
+  // offsets (up), then box 3's (down), box 4's (up), box 5's (down), then loops back
+  // to box 1's left edge. The line's position is driven by the same clock that
+  // triggers each box's offset, so they stay in sync. Box 1 stays flat.
   useEffect(() => {
     let raf = 0
     let running = true
-    const LOOP_MS = 5200            // full loop: travel + short hold
-    const TRAVEL_MS = 4000          // time to cross the row
-    const DURATION = 1120           // pipeline width in px
+    const BOX_COUNT = 5
+    const BOX_W = 224               // grid column width (1120/5)
+    const PHASE_MS = 1100           // time per box: travel + hold
+    const LOOP_MS = BOX_COUNT * PHASE_MS
 
     const step = () => {
       if (!running) return
@@ -427,9 +430,7 @@ export default function App() {
       const lineEl = pipe.parentElement.querySelector('.pipeline-line')
       if (!lineEl) return
       const pipeRect = pipe.getBoundingClientRect()
-      const boxW = pipeRect.width / 5
 
-      // Local clock that starts the first time the section is in view
       if (!step.startAt) {
         const rect = pipe.getBoundingClientRect()
         if (rect.top < window.innerHeight * 0.9 && rect.bottom > 0) {
@@ -438,52 +439,41 @@ export default function App() {
       }
       if (!step.startAt) return
       let t = performance.now() - step.startAt
-      // Loop
       if (t >= LOOP_MS) {
         step.startAt = performance.now()
         t = 0
       }
-      const travel = t < TRAVEL_MS
-      // Ease-out near the end so the line decelerates into the wrap instead of
-      // hitting the edge hard. Then it snaps back to the start for the next loop.
-      let x
-      if (travel) {
-        const p = t / TRAVEL_MS
-        const eased = p < 0.82 ? p : 0.82 + (1 - 0.82) * (1 - Math.pow(1 - (p - 0.82) / 0.18, 2))
-        // Keep the stripe inside the row: start at -80 (off left), end at DURATION
-        // so its right edge lands exactly on the last box's right edge.
-        x = -80 + DURATION * eased
-      } else {
-        x = -80                    // parked off the left edge during the hold
-      }
+
+      const phase = Math.min(BOX_COUNT - 1, Math.floor(t / PHASE_MS))
+      const phaseStart = phase * PHASE_MS
+      const p = (t - phaseStart) / PHASE_MS
+
+      // Line: phase 0 = at box1 left (0). Phase k (k>=2) travels from the
+      // previous box's left to this box's left.
+      const fromLeft = phase === 0 ? 0 : (phase - 2) * BOX_W
+      const targetLeft = phase === 0 ? 0 : (phase - 1) * BOX_W
+      const eased = p < 0.55 ? (p / 0.55) * 0.75 : 0.75 + ((p - 0.55) / 0.45) * 0.25
+      const x = fromLeft + (targetLeft - fromLeft) * eased
       lineEl.style.transform = `translateX(${x}px)`
 
-      // Which box is the line centre over? Only while travelling.
-      let idx = -1
-      if (travel) {
-        const lineCenter = x + 30
-        if (lineCenter >= 0 && lineCenter < pipeRect.width) {
-          idx = Math.floor(lineCenter / boxW)
-        }
-      }
+      // Cumulative offsets: box k (k>=2) is on once phase >= k
       const steps = pipe.querySelectorAll('.pipeline-step')
-      // During the hold (line parked) the row resets flat, so it's clean
-      // when the loop restarts.
-      const applied = !travel ? -1 : Math.max(idx, 0)
       steps.forEach((el, i) => {
         if (i === 0) return
-        const on = i <= applied
+        const on = phase >= i
         el.dataset.offset = on ? 'true' : 'false'
         const target = on ? (i % 2 === 1 ? -24 : 24) : 0
         el.style.transform = `translateY(${target}px)`
       })
+
       // Line rides the plane of the box it is over
-      if (idx < 0) {
+      const currentIdx = Math.min(phase, BOX_COUNT - 1)
+      if (currentIdx === 0) {
         lineEl.style.top = '0px'
         lineEl.style.height = pipeRect.height + 'px'
       } else {
         void steps[0].offsetHeight
-        const er = steps[idx].getBoundingClientRect()
+        const er = steps[currentIdx].getBoundingClientRect()
         lineEl.style.top = er.top - pipeRect.top + 'px'
         lineEl.style.height = er.height + 'px'
       }
