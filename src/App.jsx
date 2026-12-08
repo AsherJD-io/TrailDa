@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const BOOKING_URL = 'https://calendar.app.google/1SVu6faw9GNBHzxb7'
 
@@ -53,6 +53,7 @@ export default function App() {
   const panelRef = useRef(null)
   const closeRef = useRef(null)
   const wasOpenRef = useRef(false)
+  const chatRowsRef = useRef({})
 
   // A full-screen overlay has to behave like a dialog, not a dropdown. Escape
   // closes it and returns focus to the control that opened it, the page cannot
@@ -161,6 +162,165 @@ export default function App() {
     return () => {
       running = false
     }
+  }, [])
+
+  // The illustrative conversation is a typewriter that drives three sequential
+  // stages out of a timestamp, in this order:
+  //
+  //   1. the outgoing "You" prompt appears one character at a time
+  //   2. the H-Facto typing bubble holds its three dots for ~2s
+  //   3. the reply and its metric appear one character at a time
+  //
+  // The typing is driven by a timestamp rather than CSS because a CSS
+  // animation's start time is relative to element insertion: a hidden tab, a
+  // late layout pass or a re-mount could skip a frame and leave the bubble
+  // faded or the reply stranded. The phase is recomputed from wall clock, so
+  // the loop is self-correcting and the whole sequence is skipped when the
+  // reduced-motion preference is set.
+  const CHAT = {
+    LOOP_MS: 9200,
+    // Stage 1: the outgoing prompt types out, then pauses before the reply.
+    USER_TEXT: 'How were sales today?',
+    USER_TYPE_MS: 900,
+    USER_PAUSE_MS: 240,
+    // Stage 2: the incoming typing bubble holds its three animated dots.
+    TYPING_MS: 2000,
+    // Stage 3: the reply types out, then the supporting metric follows once
+    // the sentence is complete, so the metric reads as a reveal of its own.
+    REPLY_TEXT: "Today's sales are 20% higher than yesterday.",
+    REPLY_TYPE_MS: 1100,
+    METRIC_DELAY_MS: 260,
+  }
+
+  // Character-by-character reveal. Returns the string shown at offset ms into
+  // the stage. A stage shorter than the text simply finishes immediately, so a
+  // slow frame never produces a visible stall mid-sentence.
+  const reveal = (text, elapsed, duration) => {
+    if (!text) return ''
+    if (elapsed >= duration) return text
+    const count = Math.ceil((elapsed / duration) * text.length)
+    return text.slice(0, count)
+  }
+
+  const runChat = (rows, start, isStopped) => {
+    const { LOOP_MS, USER_TEXT, USER_TYPE_MS, USER_PAUSE_MS, TYPING_MS, REPLY_TEXT, REPLY_TYPE_MS, METRIC_DELAY_MS } =
+      CHAT
+
+    // Where each stage starts and ends inside the loop.
+    const STAGES = {
+      userEnd: USER_TYPE_MS,
+      typingEnd: USER_TYPE_MS + USER_PAUSE_MS + TYPING_MS,
+      replyEnd: USER_TYPE_MS + USER_PAUSE_MS + TYPING_MS + REPLY_TYPE_MS,
+    }
+    const replyStart = STAGES.typingEnd
+
+    // The metric is part of the reply, so its reveal is phase-based too: it
+    // only appears once the sentence has fully typed out.
+    const metricShown = (phase) => phase >= STAGES.replyEnd + METRIC_DELAY_MS
+
+    let lastUserShown = null
+    let lastReplyShown = null
+    let lastMetricShown = null
+
+    const apply = (now) => {
+      const phase = ((now - start) % LOOP_MS + LOOP_MS) % LOOP_MS
+
+      // Stage 1: the outgoing prompt types out.
+      if (phase < STAGES.userEnd) {
+        const shown = reveal(USER_TEXT, phase, USER_TYPE_MS)
+        if (shown !== lastUserShown) {
+          lastUserShown = shown
+          if (rows.userText) rows.userText.textContent = shown
+        }
+      } else if (lastUserShown !== USER_TEXT && rows.userText) {
+        // Prompt is complete: keep the full sentence for the rest of the loop.
+        lastUserShown = USER_TEXT
+        rows.userText.textContent = USER_TEXT
+      }
+
+      // Stage 2: the incoming typing bubble holds its three animated dots.
+      if (rows.typing) {
+        rows.typing.classList.toggle(
+          'is-typing',
+          phase >= STAGES.userEnd && phase < STAGES.typingEnd
+        )
+      }
+
+      // The reply block fades in for its whole life, from the moment the
+      // typing bubble ends until the loop restarts.
+      if (rows.reply) {
+        rows.reply.classList.toggle(
+          'is-active',
+          phase >= STAGES.typingEnd && phase < LOOP_MS
+        )
+      }
+
+      // Stage 3: the reply types out, then the metric follows.
+      if (rows.reply) {
+        const replyElapsed = phase - replyStart
+        let shown = ''
+        if (replyElapsed >= 0) {
+          shown = reveal(REPLY_TEXT, replyElapsed, REPLY_TYPE_MS)
+          // The metric is revealed by the reply block's own CSS, driven by a
+          // class that is on once the sentence has finished.
+        }
+        if (shown !== lastReplyShown) {
+          lastReplyShown = shown
+          const p = rows.reply.querySelector('p')
+          if (p) p.textContent = shown
+        }
+
+        // The supporting metric appears after the sentence completes.
+        if (rows.metric) {
+          const on = metricShown(phase)
+          if (on !== lastMetricShown) {
+            lastMetricShown = on
+            rows.metric.classList.toggle('is-shown', on)
+          }
+        }
+      }
+    }
+
+    const tick = (now) => {
+      if (isStopped()) return
+      apply(now)
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }
+
+  // reduced-motion: show the complete conversation as readable static text,
+  // with no typing bubble, no partial characters and no animation. This runs
+  // before the browser paints so the page never flashes a half-typed bubble.
+  // Both effects are deliberate one-shot mount effects: the text and timings
+  // are module constants, so there is nothing to re-run on dependency change.
+  useLayoutEffect(() => {
+    const rows = chatRowsRef.current
+    if (!rows.user || !rows.reply) return
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (rows.userText) rows.userText.textContent = CHAT.USER_TEXT
+    const p = rows.reply.querySelector('p')
+    if (p) p.textContent = CHAT.REPLY_TEXT
+    if (rows.typing) rows.typing.classList.remove('is-typing')
+    rows.reply.classList.add('is-active')
+    if (rows.metric) rows.metric.classList.add('is-shown')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const rows = chatRowsRef.current
+    let stopped = false
+    const start = performance.now()
+    const go = () => {
+      if (rows.user && rows.typing && rows.reply) runChat(rows, start, () => stopped)
+    }
+    if (rows.user && rows.typing && rows.reply) go()
+    else requestAnimationFrame(go)
+    return () => {
+      stopped = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // Staggered reveal for the process and signal sections as they scroll into
@@ -412,9 +572,53 @@ export default function App() {
                 system, a change emerging, a signal surfaced, a next step visible. */}
             <div className="hero-visual" ref={diagramRef}>
               <div className="diagram">
-                <div className="diagram-meta" aria-hidden="true">
+                <div className="diagram-meta">
                   <span>TrailDa / Signal map</span>
-                  <span>Illustrative view</span>
+                  {/* The original chat-window symbol, enlarged and relaid out as an
+                      anchored tab on the pane's upper-right border. Its outline,
+                      colour and rounded-window styling are unchanged. */}
+                  <div className="chat-window-anchor" aria-label="Illustrative conversation">
+                    <div className="chat-window">
+                      <div className="chat-window-head">
+                        <span className="chat-window-title">Messaging App</span>
+                      </div>
+                      <div className="chat-body">
+                        <div
+                          className="chat-row chat-user"
+                          ref={(el) => { if (el) chatRowsRef.current.user = el }}
+                        >
+                          <span className="chat-speaker">You</span>
+                          <p
+                            aria-live="polite"
+                            ref={(el) => { if (el) chatRowsRef.current.userText = el }}
+                          >
+                            How were sales today?
+                          </p>
+                        </div>
+                        <div
+                          className="chat-row chat-typing"
+                          ref={(el) => { if (el) chatRowsRef.current.typing = el }}
+                          aria-hidden="true"
+                        >
+                          <i /><i /><i />
+                        </div>
+                        <div
+                          className="chat-row chat-reply"
+                          ref={(el) => { if (el) chatRowsRef.current.reply = el }}
+                        >
+                          <span className="chat-speaker">H-Facto</span>
+                          <p aria-live="polite">&nbsp;</p>
+                          <span
+                            className="chat-metric"
+                            aria-hidden="true"
+                            ref={(el) => { if (el) chatRowsRef.current.metric = el }}
+                          >
+                            +20% vs previous day
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 <div className="diagram-stage" aria-hidden="true">
                   <div className="signal-layer">
@@ -450,8 +654,6 @@ export default function App() {
                     <circle className="node surf f2" cx="205" cy="118" r="5" />
                     <circle className="node surf f3" cx="112" cy="212" r="5" />
                     <circle className="node surf f4" cx="208" cy="208" r="5" />
-                    <rect className="insight-tag" x="188" y="139" width="74" height="42" rx="8" />
-                    <path className="insight-lines" d="M198 151h52 M198 159h42 M198 167h33" />
                     <path className="insight-route" d="M160 208 C160 235 181 250 210 250" />
                     <path className="insight-arrow" d="m204 244 7 6-7 6" />
                   </svg>
