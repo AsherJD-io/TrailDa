@@ -693,8 +693,8 @@ export default function App() {
               <h1>See what is changing across your <ColourWord index="0">business</ColourWord>, before it becomes a <ColourWord index="1">problem</ColourWord>.</h1>
               <p className="lede">
                 TrailDa brings operational data and context together to help businesses see what
-                matters and decide what to do next. <span className="lede-facto">H-Facto is its
-                first monitoring and intelligence capability.</span>
+                matters and decide what to do next. <span className="nowrap">H-Facto</span> is its
+                first monitoring and intelligence capability.
               </p>
               <div className="hero-actions">
                 <a className="btn btn-secondary" href="#how-it-works">
