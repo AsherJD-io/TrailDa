@@ -980,18 +980,14 @@ p {
   position: absolute;
   left: 0;
   top: 0;
-  width: 72px;
+  width: 60px;
   height: 4px;
-  border-radius: 2px;
   background: linear-gradient(
     100deg,
-    rgba(20, 184, 172, 0),
-    rgba(20, 184, 172, 0.9) 35%,
-    rgba(45, 212, 191, 1) 50%,
-    rgba(20, 184, 172, 0.9) 65%,
-    rgba(20, 184, 172, 0)
+    transparent,
+    rgba(20, 184, 172, 0.16),
+    transparent
   );
-  box-shadow: 0 0 12px rgba(20, 184, 172, 0.55);
   pointer-events: none;
   z-index: 3;
   will-change: top, height, transform;

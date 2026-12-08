@@ -410,12 +410,12 @@ export default function App() {
   }, [])
 
   // Box cascade + flow line.
-  // One rAF clock drives both. The line starts at box 1's left edge, travels to
-  // box 5's centre, holds, then sweeps back to box 1. As it passes each box's
-  // centre that box steps off the row (2 up, 3 down, 4 up, 5 down) and offsets
-  // accumulate; on the return sweep they retract in reverse. Box 1 stays flat.
-  // The line runs along the top edge of the boxes, interpolating between the
-  // two it is between, so it follows their planes instead of snapping.
+  // Same object the design had: one teal strip that sweeps left-to-right across
+  // the five boxes and restarts. The difference is that it is now tied to the
+  // box offsets instead of a free-running CSS animation. As the strip passes a
+  // box, that box steps off the row (2 up, 3 down, 4 up, 5 down) and offsets
+  // accumulate; box 1 stays flat. The strip rides the plane of the box it is
+  // over. It travels once per cycle and holds at box 5, then starts again.
   useEffect(() => {
     const root = pipelineRef.current?.parentElement
     if (!root) return
@@ -428,54 +428,37 @@ export default function App() {
 
     const cycleMs = 5200
     const travelMs = 4000
-    const holdMs = 400
-    const returnMs = 800
-    const fwdEnd = travelMs + holdMs
 
     let raf = 0
     let running = true
-    let front = 0          // furthest box currently offset
-    let lastProgress = -1
-    const applied = new Map() // index -> last transform string
+    const applied = new Map()
 
     const loop = () => {
       if (!running) return
       raf = requestAnimationFrame(loop)
-      const t = (performance.now() % cycleMs) / 1000
-      let progress
-      let forward
-      if (t < travelMs / 1000) {
-        progress = t / (travelMs / 1000)
-        forward = true
-      } else if (t < fwdEnd / 1000) {
-        progress = 1
-        forward = true
-      } else {
-        progress = 1 - (t - fwdEnd / 1000) / (returnMs / 1000)
-        forward = false
-      }
-      progress = Math.min(1, Math.max(0, progress))
-      const moving = Math.abs(progress - lastProgress) > 1e-6
-      if (moving) {
-        const target = Math.round(progress * (steps.length - 1))
-        if (forward) front = Math.max(front, target)
-        else front = Math.min(front, target)
-        lastProgress = progress
-      }
+      const t = performance.now() % cycleMs
+      const inTravel = t < travelMs
+      const progress = inTravel ? t / travelMs : 1
 
-      // Measure the current geometry (transforms included, transitions in flight).
       const rootRect = root.getBoundingClientRect()
+      void root.offsetHeight
       const lefts = steps.map((el) => el.getBoundingClientRect().left - rootRect.left)
       const tops = steps.map((el) => el.getBoundingClientRect().top - rootRect.top)
       const widths = steps.map((el) => el.offsetWidth)
 
-      // Travel from box 1's left edge to box 5's centre.
       const endX = lefts[steps.length - 1] + widths[steps.length - 1] / 2
       const travelX = lefts[0] + progress * (endX - lefts[0])
 
-      // Apply offsets only when the front changes; CSS transition eases each box.
+      // Which box centre has the strip reached?
+      let reached = 0
       for (let i = 0; i < steps.length; i++) {
-        const on = i > 0 && i <= front
+        if (travelX >= lefts[i] + widths[i] / 2) reached = i
+      }
+      const nextFront = inTravel ? reached : steps.length - 1
+
+      // Apply a box's offset only when the set changes, so each eases once.
+      for (let i = 0; i < steps.length; i++) {
+        const on = i > 0 && i <= nextFront
         const dir = i % 2 === 1 ? -1 : 1
         const y = on ? dir * 26 : 0
         const next = `translateY(${y}px)`
@@ -486,16 +469,16 @@ export default function App() {
         }
       }
 
-      // Line position: interpolate top between the two boxes bracketing travelX.
+      // Ride the plane of the box the strip is over, interpolating at the seam.
       let i = 0
-      while (i < steps.length - 1 && travelX > lefts[i + 1] + widths[i + 1] / 2) i++
-      const x0 = lefts[i]
+      while (i < steps.length - 1 && travelX > lefts[i] + widths[i] / 2) i++
+      const x0 = lefts[i] + widths[i] / 2
       const x1 = i < steps.length - 1 ? lefts[i + 1] + widths[i + 1] / 2 : x0
       const span = x1 - x0
       const f = span > 0 ? (travelX - x0) / span : 0
       const y = tops[i] + (tops[Math.min(i + 1, steps.length - 1)] - tops[i]) * Math.min(1, Math.max(0, f))
-      line.style.top = `${y - 1}px`
-      line.style.height = '2px'
+      line.style.top = `${y - 2}px`
+      line.style.height = '4px'
       line.style.transform = `translateX(${travelX - lefts[0] - line.offsetWidth / 2}px)`
     }
     raf = requestAnimationFrame(loop)
