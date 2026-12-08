@@ -410,12 +410,12 @@ export default function App() {
   }, [])
 
   // Box cascade + flow line.
-  // One rAF clock drives both. The line starts at box 1's left edge and travels
-  // to box 5's left edge over 4s. As it passes each box's centre that box steps
-  // off the row (2 up, 3 down, 4 up, 5 down) and the offsets accumulate, so the
-  // line rides the plane of the box it is over. The line holds at box 5, then
-  // the cycle restarts: every box settles flat and the line returns to box 1's
-  // edge. Box 1 never moves. Box transitions use CSS easing, not per-frame writes.
+  // One rAF clock drives both. The line starts at box 1's left edge, travels to
+  // box 5's centre, holds, then sweeps back to box 1. As it passes each box's
+  // centre that box steps off the row (2 up, 3 down, 4 up, 5 down) and offsets
+  // accumulate; on the return sweep they retract in reverse. Box 1 stays flat.
+  // The line runs along the top edge of the boxes, interpolating between the
+  // two it is between, so it follows their planes instead of snapping.
   useEffect(() => {
     const root = pipelineRef.current?.parentElement
     if (!root) return
@@ -428,59 +428,74 @@ export default function App() {
 
     const cycleMs = 5200
     const travelMs = 4000
+    const holdMs = 400
+    const returnMs = 800
+    const fwdEnd = travelMs + holdMs
+
     let raf = 0
     let running = true
-    let lastIdx = 0
-    let prevT = 0
+    let front = 0          // furthest box currently offset
+    let lastProgress = -1
+    const applied = new Map() // index -> last transform string
 
     const loop = () => {
       if (!running) return
       raf = requestAnimationFrame(loop)
-      const t = (performance.now() % cycleMs) / 1000 // seconds, 0..cycleMs/1000
-
-      // Detect the wrap and settle everything flat.
-      if (prevT > t && prevT > 0) {
-        steps.forEach((el, i) => {
-          if (i === 0) return
-          el.style.transform = 'translateY(0)'
-          el.dataset.offset = 'false'
-        })
-        lastIdx = 0
+      const t = (performance.now() % cycleMs) / 1000
+      let progress
+      let forward
+      if (t < travelMs / 1000) {
+        progress = t / (travelMs / 1000)
+        forward = true
+      } else if (t < fwdEnd / 1000) {
+        progress = 1
+        forward = true
+      } else {
+        progress = 1 - (t - fwdEnd / 1000) / (returnMs / 1000)
+        forward = false
       }
-      prevT = t
+      progress = Math.min(1, Math.max(0, progress))
+      const moving = Math.abs(progress - lastProgress) > 1e-6
+      if (moving) {
+        const target = Math.round(progress * (steps.length - 1))
+        if (forward) front = Math.max(front, target)
+        else front = Math.min(front, target)
+        lastProgress = progress
+      }
 
-      const inTravel = t < travelMs / 1000
-      const progress = inTravel ? t / (travelMs / 1000) : 1
-
+      // Measure the current geometry (transforms included, transitions in flight).
       const rootRect = root.getBoundingClientRect()
-      // Force a reflow so the lefts are current: the boxes we moved last frame
-      // otherwise shift the measured positions and the line overshoots.
-      void root.offsetHeight
       const lefts = steps.map((el) => el.getBoundingClientRect().left - rootRect.left)
-      const travelX = lefts[0] + progress * (lefts[steps.length - 1] - lefts[0])
+      const tops = steps.map((el) => el.getBoundingClientRect().top - rootRect.top)
+      const widths = steps.map((el) => el.offsetWidth)
 
-      // Last box whose centre the line has reached.
-      let idx = 0
+      // Travel from box 1's left edge to box 5's centre.
+      const endX = lefts[steps.length - 1] + widths[steps.length - 1] / 2
+      const travelX = lefts[0] + progress * (endX - lefts[0])
+
+      // Apply offsets only when the front changes; CSS transition eases each box.
       for (let i = 0; i < steps.length; i++) {
-        if (travelX >= lefts[i] + steps[i].offsetWidth / 2) idx = i
-      }
-
-      // Only touch a box when the set of offset boxes changes, so the CSS
-      // transition can ease each box into its new plane.
-      if (idx > lastIdx) {
-        for (let i = lastIdx + 1; i <= idx && i < steps.length; i++) {
-          const dir = i % 2 === 1 ? -1 : 1
-          steps[i].style.transform = `translateY(${dir * 26}px)`
-          steps[i].dataset.offset = 'true'
+        const on = i > 0 && i <= front
+        const dir = i % 2 === 1 ? -1 : 1
+        const y = on ? dir * 26 : 0
+        const next = `translateY(${y}px)`
+        if (applied.get(i) !== next) {
+          steps[i].style.transform = next
+          steps[i].dataset.offset = on ? 'true' : 'false'
+          applied.set(i, next)
         }
-        lastIdx = idx
       }
 
-      // Ride the plane of the box under the line.
-      const under = steps[Math.min(idx, steps.length - 1)]
-      const r = under.getBoundingClientRect()
-      line.style.top = `${r.top - rootRect.top}px`
-      line.style.height = `${r.height}px`
+      // Line position: interpolate top between the two boxes bracketing travelX.
+      let i = 0
+      while (i < steps.length - 1 && travelX > lefts[i + 1] + widths[i + 1] / 2) i++
+      const x0 = lefts[i]
+      const x1 = i < steps.length - 1 ? lefts[i + 1] + widths[i + 1] / 2 : x0
+      const span = x1 - x0
+      const f = span > 0 ? (travelX - x0) / span : 0
+      const y = tops[i] + (tops[Math.min(i + 1, steps.length - 1)] - tops[i]) * Math.min(1, Math.max(0, f))
+      line.style.top = `${y - 1}px`
+      line.style.height = '2px'
       line.style.transform = `translateX(${travelX - lefts[0] - line.offsetWidth / 2}px)`
     }
     raf = requestAnimationFrame(loop)
