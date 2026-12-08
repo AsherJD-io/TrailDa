@@ -408,11 +408,15 @@ export default function App() {
     return () => io.disconnect()
   }, [])
 
-  // Box cascade: read the flow line's position each frame and offset the box
-  // the line is over, then make the line ride on that box's plane. Box 1 stays flat.
+  // Box cascade + flow line: one rAF drives both from the same elapsed time, so the
+  // line travels left-to-right and each box offsets exactly as the line reaches it.
+  // Box 2 up, 3 down, 4 up, 5 down. They accumulate and stay. Box 1 stays flat.
   useEffect(() => {
     let raf = 0
     let running = true
+    const CYCLE_MS = 5000
+    const TRAVEL_MS = 4200          // time for the line to cross the row
+    const DURATION = 1120           // pipeline width in px
     const step = () => {
       if (!running) return
       raf = requestAnimationFrame(step)
@@ -421,34 +425,48 @@ export default function App() {
       if (!pipe) return
       const lineEl = pipe.parentElement.querySelector('.pipeline-line')
       if (!lineEl) return
-      // The line is a real element driven by the pipelineSignal transform.
-      const tf = getComputedStyle(lineEl).transform
-      let x = 0
-      if (tf && tf !== 'none') {
-        const nums = tf.replace(/[^0-9.eE+-]/g, ' ').trim().split(/\s+/).filter(Boolean)
-        if (nums.length >= 5) x = parseFloat(nums[4]) || 0
-      }
       const pipeRect = pipe.getBoundingClientRect()
       const boxW = pipeRect.width / 5
-      const lineCenterX = pipeRect.left + x + 30
+
+      // Where in the cycle are we? Start only when the section is near the viewport.
+      const rect = pipe.getBoundingClientRect()
+      const inView = rect.top < window.innerHeight * 0.9 && rect.bottom > 0
+      // Use a local clock that starts when the section first comes into view
+      if (!step.activated && inView) {
+        step.activated = true
+        step.startAt = performance.now()
+      }
+      const t = step.activated ? (performance.now() - step.startAt) : -1
+      // line translateX from -80 to 1120 over TRAVEL_MS, then hold off-screen
+      let x = -80
+      if (t >= 0 && t <= TRAVEL_MS) {
+        x = -80 + (DURATION + 80) * (t / TRAVEL_MS)
+      } else if (t > TRAVEL_MS) {
+        x = DURATION + 80
+      }
+      lineEl.style.transform = `translateX(${x}px)`
+
+      // Which box is the line centre over?
+      const lineCenter = x + 30
       let idx = -1
-      if (lineCenterX >= pipeRect.left && lineCenterX < pipeRect.right) {
-        idx = Math.floor((lineCenterX - pipeRect.left) / boxW)
+      if (lineCenter >= 0 && lineCenter < pipeRect.width) {
+        idx = Math.floor(lineCenter / boxW)
       }
       const steps = pipe.querySelectorAll('.pipeline-step')
-      // Sticky: apply the offset for every box up to and including the current one,
-      // and keep it when the line is off the row (the wrap gap).
       const applied = idx < 0 ? steps.length - 1 : Math.max(idx, 0)
       steps.forEach((el, i) => {
         if (i === 0) return
-        const target = i <= applied ? (i % 2 === 1 ? -24 : 24) : 0
+        const on = i <= applied
+        el.dataset.offset = on ? 'true' : 'false'
+        const target = on ? (i % 2 === 1 ? -24 : 24) : 0
         el.style.transform = `translateY(${target}px)`
       })
-      // The flow line rides on the plane of the box it is over, not the flat base.
+      // Line rides the plane of the box it is over
       if (idx < 0) {
         lineEl.style.top = '0px'
         lineEl.style.height = pipeRect.height + 'px'
       } else {
+        void steps[0].offsetHeight
         const er = steps[idx].getBoundingClientRect()
         lineEl.style.top = er.top - pipeRect.top + 'px'
         lineEl.style.height = er.height + 'px'
