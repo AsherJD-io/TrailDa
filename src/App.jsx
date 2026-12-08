@@ -45,6 +45,17 @@ const EXAMPLES = [
   },
 ]
 
+function ColourWord({ index, children }) {
+  return (
+    <span
+      className="colour-word"
+      style={{ animationDelay: `${(index % 3) * -2}s` }}
+    >
+      {children}
+    </span>
+  )
+}
+
 export default function App() {
   const diagramRef = useRef(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -551,7 +562,7 @@ export default function App() {
           <div className="container hero-grid">
             <div className="hero-copy">
               <p className="eyebrow"><span className="eyebrow-mark" aria-hidden="true" /><span className="eyebrow-copy">TRAILDA <span className="eyebrow-divider">/</span> OPERATIONAL INTELLIGENCE</span></p>
-              <h1>See what is changing across your <span className="hl-word"><span className="hl-box" aria-hidden="true" />business</span>, before it becomes a problem.</h1>
+              <h1>See what is changing across your <ColourWord index="0">business</ColourWord>, before it becomes a <ColourWord index="1">problem</ColourWord>.</h1>
               <p className="lede">
                 TrailDa brings operational data and context together to help businesses see what
                 matters and decide what to do next. H-Facto is its first monitoring and intelligence
@@ -710,7 +721,7 @@ export default function App() {
         <section className="section alt" id="how-it-works">
           <div className="container">
             <p className="section-eyebrow">How it works</p>
-            <h2>From operational data to a clear next step.</h2>
+            <h2>From <ColourWord index="2">operational</ColourWord> data to a clear next step.</h2>
             <p className="section-intro">
               H-Facto follows the same path TrailDa uses across the platform: take the data a
               business already generates, make it reliable, and turn it into intelligence.
@@ -739,7 +750,7 @@ export default function App() {
         <section className="section" id="h-facto">
           <div className="container">
             <p className="section-eyebrow">H-Facto</p>
-            <h2>Monitoring that turns into intelligence.</h2>
+            <h2>Monitoring that turns into <ColourWord index="3">intelligence</ColourWord>.</h2>
             <div className="feature-grid">
               <article className="feature">
                 <h3>Real-time monitoring</h3>

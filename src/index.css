@@ -171,36 +171,19 @@ p {
   color: var(--muted);
 }
 
-/* ---------- Highlight word ---------- */
-/* A contrasting box fades in on "business" and out again, looping. */
-.hl-word {
-  position: relative;
+/* ---------- Colour-cycling words ---------- */
+/* Key words cycle through a palette, like the reference site. */
+.colour-word {
   display: inline;
-  z-index: 1;
+  animation: colourCycle 6s ease-in-out infinite;
+  transition: color 0.4s linear;
 }
-.hl-box {
-  position: absolute;
-  inset: -0.02em -0.1em;
-  z-index: -1;
-  border-radius: 0;
-  background: rgba(20, 184, 172, 0.9);
-  opacity: 0;
-  animation: hlFlash 3s ease-in-out infinite;
-}
-@keyframes hlFlash {
-  0%, 100% {
-    opacity: 0;
-  }
-  15%, 55% {
-    opacity: 1;
-  }
-  75% {
-    opacity: 0;
-  }
-}
-/* Keep the highlighted text readable on the solid box. */
-.hl-word {
-  color: #06302e;
+@keyframes colourCycle {
+  0%   { color: #14b8ac; }
+  25%  { color: #2563eb; }
+  50%  { color: #e8573a; }
+  75%  { color: #d4a017; }
+  100% { color: #14b8ac; }
 }
 
 /* ---------- Buttons ---------- */
@@ -1760,10 +1743,9 @@ p {
 @media (max-width:620px) { .hero { padding:1.2rem 0 1.35rem; }.hero-grid { grid-template-columns:1fr;gap:.82rem;min-height:0; }.hero-copy h1 { max-width:18ch;margin:.45rem 0 .5rem;font-size:clamp(1.65rem,6.65vw,1.95rem);line-height:1.08;letter-spacing:-.04em; }.eyebrow { gap:.35rem;padding:.3rem .48rem .3rem .42rem;font-size:.57rem;letter-spacing:.045em; }.eyebrow-mark { width:.36rem;height:.36rem; }.eyebrow-copy { gap:.22rem;white-space:nowrap; }.lede { max-width:48ch;font-size:.88rem;line-height:1.42; }.hero-actions { margin-top:.65rem; }.hero-actions .btn { min-height:40px;padding:.48rem .95rem;font-size:.85rem; }.hero-note { margin-top:.4rem;padding-block:.18rem;font-size:.67rem;line-height:1.35; }.hero-visual { max-width:100%; }.diagram { max-width:100%;padding:.42rem;border-radius:12px;transform:none; }.diagram:hover { transform:none; }.diagram-meta { margin-bottom:.26rem;font-size:.45rem;letter-spacing:.07em; }.diagram-stage { aspect-ratio:2.05 / 1;border-radius:8px; }.diagram-legend { grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.42rem;gap:.3rem .45rem; }.lane { justify-content:flex-start;gap:.3rem;font-size:.62rem;white-space:normal; }.lane-dot { width:5px;height:5px;flex:0 0 auto; }.diagram-caption { margin-top:.34rem;font-size:.58rem;line-height:1.35; }.section { padding:3.1rem 0; }.section h2 { font-size:clamp(1.42rem,5.8vw,1.8rem); }.section-intro { font-size:.9rem; }#h-facto .feature-grid { grid-template-columns:1fr;gap:.55rem; }#h-facto .feature { min-height:0;padding:1rem; }#h-facto .example-grid { grid-template-columns:1fr;gap:.45rem; }#h-facto .example { min-height:0;padding:.8rem; }#h-facto .example + .example { border-top:1px solid #dce3e8; }.closing { padding:3rem 0; }.footer-lockup { flex-direction:row;flex-wrap:wrap;gap:.35rem .55rem; } }
 @media (max-width:360px) { .container { width:calc(100% - 1.75rem); }.eyebrow { font-size:.5rem;letter-spacing:.015em; }.eyebrow-copy { gap:.16rem; }.hero-copy h1 { max-width:18ch;font-size:1.55rem; }.lede { font-size:.82rem; }.diagram-meta { font-size:.42rem;letter-spacing:.035em; }.diagram-caption { font-size:.54rem; }.lane { font-size:.54rem; } }
 @media (prefers-reduced-motion:reduce) {
-  .hl-box {
+  .colour-word {
     animation: none !important;
-    transform: none !important;
-    opacity: 1 !important;
+    color: #14b8ac !important;
   }
   .hero-copy[data-reveal],.prose[data-reveal] {
     opacity: 1 !important;
