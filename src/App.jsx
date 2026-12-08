@@ -56,6 +56,56 @@ function ColourWord({ index, children }) {
   )
 }
 
+function TypeText({ text, speed = 28, hold = 2200, className = '' }) {
+  const [reduce, setReduce] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+  const [shown, setShown] = useState(() => (reduce ? text.length : 0))
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const onChange = (e) => setReduce(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    if (reduce) return
+    let i = 0
+    let typeId = null
+    let holdId = null
+    const tick = () => {
+      i += 1
+      if (i <= text.length) {
+        setShown(i)
+        if (i < text.length) {
+          typeId = setTimeout(tick, speed)
+        } else {
+          holdId = setTimeout(() => {
+            i = 0
+            setShown(0)
+            tick()
+          }, hold)
+        }
+      }
+    }
+    typeId = setTimeout(tick, 0)
+    return () => {
+      if (typeId) clearTimeout(typeId)
+      if (holdId) clearTimeout(holdId)
+    }
+  }, [text, speed, hold, reduce])
+
+  return (
+    <span className={className}>
+      {text.slice(0, shown)}
+      {shown < text.length && !reduce && <span className="type-caret" aria-hidden="true" />}
+    </span>
+  )
+}
+
 export default function App() {
   const diagramRef = useRef(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -740,8 +790,7 @@ export default function App() {
               ))}
             </ol>
             <p className="section-foot">
-              The platform works with existing operational data rather than requiring complex new
-              infrastructure.
+              <TypeText text="The platform works with existing operational data rather than requiring complex new infrastructure." speed={26} />
             </p>
           </div>
         </section>
@@ -792,8 +841,7 @@ export default function App() {
                 ))}
               </div>
               <p className="examples-note">
-                These are illustrative examples of the kind of value H-Facto is designed to
-                provide, drawn from the intended behaviour rather than from live customer activity.
+                <TypeText text="These are illustrative examples of the kind of value H-Facto is designed to provide, drawn from the intended behaviour rather than from live customer activity." speed={26} />
               </p>
             </div>
           </div>
