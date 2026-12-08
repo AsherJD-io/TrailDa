@@ -465,8 +465,9 @@ export default function App() {
         }
       }
       const steps = pipe.querySelectorAll('.pipeline-step')
-      const reset = t < 30
-      const applied = reset ? -1 : (idx < 0 ? steps.length - 1 : Math.max(idx, 0))
+      // During the hold (line parked) the row resets flat, so it's clean
+      // when the loop restarts.
+      const applied = !travel ? -1 : Math.max(idx, 0)
       steps.forEach((el, i) => {
         if (i === 0) return
         const on = i <= applied
