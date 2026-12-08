@@ -409,11 +409,8 @@ export default function App() {
   }, [])
 
   // Box cascade: read the flow line's position each frame and offset the box
-    // the line is currently over, alternating up/down. Box 1 stays flat.
+  // the line is over, then make the line ride on that box's plane. Box 1 stays flat.
   useEffect(() => {
-    // Sticky cascade: each box offsets once, permanently, as the flow line
-    // passes it. Box 2 goes up, 3 down, 4 up, 5 down — they accumulate and
-    // stay in place. The row resets only when the line wraps to the start.
     let raf = 0
     let running = true
     const step = () => {
@@ -422,8 +419,10 @@ export default function App() {
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
       const pipe = document.querySelector('.pipeline')
       if (!pipe) return
-      const line = getComputedStyle(pipe, '::after')
-      const tf = line.transform
+      const lineEl = pipe.parentElement.querySelector('.pipeline-line')
+      if (!lineEl) return
+      // The line is a real element driven by the pipelineSignal transform.
+      const tf = getComputedStyle(lineEl).transform
       let x = 0
       if (tf && tf !== 'none') {
         const nums = tf.replace(/[^0-9.eE+-]/g, ' ').trim().split(/\s+/).filter(Boolean)
@@ -437,14 +436,23 @@ export default function App() {
         idx = Math.floor((lineCenterX - pipeRect.left) / boxW)
       }
       const steps = pipe.querySelectorAll('.pipeline-step')
-      // Sticky: apply the offset for every box up to and including the current
-      // one, and keep it when the line is outside the row (including the wrap gap).
+      // Sticky: apply the offset for every box up to and including the current one,
+      // and keep it when the line is off the row (the wrap gap).
       const applied = idx < 0 ? steps.length - 1 : Math.max(idx, 0)
       steps.forEach((el, i) => {
         if (i === 0) return
         const target = i <= applied ? (i % 2 === 1 ? -24 : 24) : 0
         el.style.transform = `translateY(${target}px)`
       })
+      // The flow line rides on the plane of the box it is over, not the flat base.
+      if (idx < 0) {
+        lineEl.style.top = '0px'
+        lineEl.style.height = pipeRect.height + 'px'
+      } else {
+        const er = steps[idx].getBoundingClientRect()
+        lineEl.style.top = er.top - pipeRect.top + 'px'
+        lineEl.style.height = er.height + 'px'
+      }
     }
     raf = requestAnimationFrame(step)
     return () => {
@@ -821,19 +829,22 @@ export default function App() {
               H-Facto follows the same path TrailDa uses across the platform: take the data a
               business already generates, make it reliable, and turn it into intelligence.
             </p>
-            <ol className="pipeline">
-              {PIPELINE.map((stage, i) => (
-                <li
-                  className="pipeline-step"
-                  key={stage}
-                  data-reveal
-                  style={{ transitionDelay: `${i * 90}ms` }}
-                >
-                  <span className="pipeline-index">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="pipeline-label">{stage}</span>
-                </li>
-              ))}
-            </ol>
+            <div className="pipeline-wrap">
+              <div className="pipeline-line" aria-hidden="true" />
+              <ol className="pipeline">
+                {PIPELINE.map((stage, i) => (
+                  <li
+                    className="pipeline-step"
+                    key={stage}
+                    data-reveal
+                    style={{ transitionDelay: `${i * 90}ms` }}
+                  >
+                    <span className="pipeline-index">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="pipeline-label">{stage}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
             <p className="section-foot">
               <TypeText text="The platform works with existing operational data rather than requiring complex new infrastructure." speed={26} />
             </p>

@@ -938,6 +938,9 @@ p {
 }
 
 /* ---------- Pipeline ---------- */
+.pipeline-wrap {
+  position: relative;
+}
 .pipeline {
   list-style: none;
   margin: 0;
@@ -952,11 +955,11 @@ p {
 }
 /* A single signal travelling left-to-right across the pipeline, reinforcing
    the sequence from raw data to a next step. Purely decorative. */
-.pipeline::after {
-  content: "";
+.pipeline-line {
   position: absolute;
   top: 0;
   bottom: 0;
+  left: 0;
   width: 60px;
   background: linear-gradient(
     100deg,
@@ -1410,8 +1413,8 @@ p {
   }
   /* No travelling signal: suppress the sweep on both the horizontal desktop
      layout and the vertical mobile one. Every stage and label stays visible. */
-  .pipeline::after {
-    display: none;
+  .pipeline-line {
+    display: none !important;
   }
   .pipeline-step,
   .example {
