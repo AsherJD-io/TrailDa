@@ -702,8 +702,18 @@ export default function App() {
                 </a>
               </div>
               <p className="hero-note">
-                TrailDa is in phase 2 of build. H-Facto is being validated against real
-                operational data before wider release.
+                <span className="hero-note-mark" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" focusable="false">
+                    <circle className="hero-orbit hero-orbit--core" cx="12" cy="12" r="1.9" />
+                    <circle className="hero-orbit hero-orbit--ring hero-orbit--ring--1" cx="12" cy="12" r="4.1" />
+                    <circle className="hero-orbit hero-orbit--ring hero-orbit--ring--2" cx="12" cy="12" r="6.3" />
+                    <circle className="hero-orbit hero-orbit--ring hero-orbit--ring--3" cx="12" cy="12" r="8.5" />
+                  </svg>
+                </span>
+                <span className="hero-note-text">
+                  TrailDa is in phase 2 of build. <span className="nowrap">H-Facto</span> is being
+                  validated against real operational data before wider release.
+                </span>
               </p>
             </div>
 
