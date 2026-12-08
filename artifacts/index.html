@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrailDa — chat artifacts</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; padding: 32px;
+    background: #0a1020; color: #eaf0fa;
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  p { margin: 0 0 24px; color: #9fb0c9; max-width: 70ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; }
+  figure { margin: 0; background: #101b2b; border: 1px solid rgba(159,176,201,.24); border-radius: 14px; padding: 14px; }
+  figcaption { font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: #a9eee4; margin-bottom: 10px; }
+  figcaption span { color: #9fb0c9; font-weight: 400; }
+  img { width: 100%; height: auto; border-radius: 8px; display: block; }
+  .note { margin-top: 28px; font-size: 13px; color: #9fb0c9; }
+  code { color: #a9eee4; }
+</style>
+</head>
+<body>
+  <h1>TrailDa — messaging app artifacts</h1>
+  <p>
+    Three frames of the live <code>H-Facto</code> conversation, captured at 4x from the running
+    site. Open any of them directly to inspect them at full resolution.
+  </p>
+  <div class="grid">
+    <figure>
+      <figcaption>Frame 1 · typing <span>— reply gone, prompt out, dots animating</span></figcaption>
+      <img src="chat-01-typing.png" alt="Chat frame 1: typing indicator showing, reply not yet visible">
+    </figure>
+    <figure>
+      <figcaption>Frame 2 · answer complete <span>— sentence typed, metric still hidden</span></figcaption>
+      <img src="chat-02-metric.png" alt="Chat frame 2: reply sentence fully typed">
+    </figure>
+    <figure>
+      <figcaption>Frame 3 · metric landed <span>— full state, pill visible, loop rest point</span></figcaption>
+      <img src="chat-03-settled.png" alt="Chat frame 3: reply and metric pill fully visible">
+    </figure>
+  </div>
+  <p class="note">
+    Files: <code>chat-01-typing.png</code>, <code>chat-02-metric.png</code>, <code>chat-03-settled.png</code>.
+    All 724 × 596. The page above is served from the project folder, so
+    <code>artifacts/index.html</code> links them relatively.
+  </p>
+</body>
+</html>
