@@ -692,13 +692,20 @@ p {
 }
 .hero-note {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 1.8rem;
+  align-items: flex-start;
+  gap: 0.8rem;
+  margin-top: 2.25rem;
   font-size: 0.92rem;
   color: var(--muted-on-dark);
-  max-width: 42ch;
-  line-height: 1.5;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.hero-note-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 32ch;
+  text-wrap: pretty;
 }
 
 /* Ring-of-courses mark: inner ring graduates outward. No border-left, no
@@ -1549,7 +1556,6 @@ p {
 .eyebrow-copy { display:inline-flex; align-items:center; gap:.34rem; }.eyebrow-divider { color:rgba(198,245,238,.54); }
 .lede { max-width:51ch; margin-bottom:0; color:#b8c7d9; font-size:clamp(1rem,1.25vw,1.12rem); line-height:1.62; }
 .hero-actions { gap:.7rem; margin-top:1.15rem; }.hero-actions .btn { border-radius:999px; }
-.hero-note { max-width:43ch; margin-top:.8rem; color:#a9b8ca; font-size:.76rem; line-height:1.45; }
 .diagram { width:100%; max-width:440px; padding:.8rem; border:1px solid rgba(159,176,201,.32); border-radius:20px; background:linear-gradient(150deg,rgba(20,35,51,.96),rgba(8,17,29,.98)); box-shadow:0 20px 54px rgba(0,0,0,.26),0 1px 0 rgba(255,255,255,.07) inset; transform:rotate(.6deg); transition:transform 240ms ease,border-color 240ms ease; }
 .diagram:hover { transform:rotate(0) translateY(-2px); border-color:rgba(47,212,196,.48); }
 .diagram-meta { display:flex; align-items:center; justify-content:space-between; margin:0 0 .62rem; color:#aab9cb; font:.6rem var(--font-mono); letter-spacing:.1em; text-transform:uppercase; }.diagram-meta span:last-child { color:#a9eee4; }
