@@ -443,7 +443,6 @@ export default function App() {
       const rootRect = root.getBoundingClientRect()
       void root.offsetHeight
       const lefts = steps.map((el) => el.getBoundingClientRect().left - rootRect.left)
-      const tops = steps.map((el) => el.getBoundingClientRect().top - rootRect.top)
       const widths = steps.map((el) => el.offsetWidth)
 
       const endX = lefts[steps.length - 1] + widths[steps.length - 1] / 2
@@ -469,16 +468,15 @@ export default function App() {
         }
       }
 
-      // Ride the plane of the box the strip is over, interpolating at the seam.
+      // Ride the plane of the box the strip is over.
       let i = 0
       while (i < steps.length - 1 && travelX > lefts[i] + widths[i] / 2) i++
-      const x0 = lefts[i] + widths[i] / 2
-      const x1 = i < steps.length - 1 ? lefts[i + 1] + widths[i + 1] / 2 : x0
-      const span = x1 - x0
-      const f = span > 0 ? (travelX - x0) / span : 0
-      const y = tops[i] + (tops[Math.min(i + 1, steps.length - 1)] - tops[i]) * Math.min(1, Math.max(0, f))
-      line.style.top = `${y - 2}px`
-      line.style.height = '4px'
+      const under = steps[Math.min(i, steps.length - 1)]
+      const r = under.getBoundingClientRect()
+      const rootRectNow = root.getBoundingClientRect()
+      line.style.top = `${r.top - rootRectNow.top}px`
+      line.style.height = `${r.height}px`
+      line.style.height = '100%'
       line.style.transform = `translateX(${travelX - lefts[0] - line.offsetWidth / 2}px)`
     }
     raf = requestAnimationFrame(loop)

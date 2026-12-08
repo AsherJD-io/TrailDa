@@ -981,7 +981,7 @@ p {
   left: 0;
   top: 0;
   width: 60px;
-  height: 4px;
+  height: 100%;
   background: linear-gradient(
     100deg,
     transparent,
