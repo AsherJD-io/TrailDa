@@ -551,7 +551,7 @@ export default function App() {
           <div className="container hero-grid">
             <div className="hero-copy">
               <p className="eyebrow"><span className="eyebrow-mark" aria-hidden="true" /><span className="eyebrow-copy">TRAILDA <span className="eyebrow-divider">/</span> OPERATIONAL INTELLIGENCE</span></p>
-              <h1>See what is changing across your business, before it becomes a problem.</h1>
+              <h1>See what is changing across your <span className="hl-word"><span className="hl-box" aria-hidden="true" />business</span>, before it becomes a problem.</h1>
               <p className="lede">
                 TrailDa brings operational data and context together to help businesses see what
                 matters and decide what to do next. H-Facto is its first monitoring and intelligence
@@ -563,7 +563,7 @@ export default function App() {
                 </a>
               </div>
               <p className="hero-note">
-                TrailDa is in early development. H-Facto is being validated against real
+                TrailDa is in phase 2 of build. H-Facto is being validated against real
                 operational data before wider release.
               </p>
             </div>
@@ -815,7 +815,7 @@ export default function App() {
             <h2>See what H-Facto could surface in your business.</h2>
             <p>
               Book a short session to walk through your operations and where clearer visibility
-              would help. TrailDa is in early development and open to conversations with businesses
+              would help. TrailDa is in phase 2 of build and open to conversations with businesses
               interested in operational intelligence.
             </p>
             <div className="hero-actions center">
