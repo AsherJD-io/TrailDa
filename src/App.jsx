@@ -106,9 +106,32 @@ function TypeText({ text, speed = 28, hold = 2200, className = '' }) {
   )
 }
 
+// Each document is an encrypted PDF. The access code is entered in the PDF
+// reader, not on this page, so the page never holds or checks a code.
+const DOCS = [
+  { file: 'docs/TrailDa Co-founder Briefing Document.pdf', label: 'Co-founder briefing', note: 'For the incoming co-founder' },
+  { file: 'docs/TrailDa Investor Stakeholder Overview.pdf', label: 'Investor and stakeholder overview', note: 'For investors and stakeholders' },
+]
+
+function DocsList() {
+  return (
+    <ul className="docs-list">
+      {DOCS.map((d) => (
+        <li key={d.file}>
+          <a href={encodeURI(d.file)} target="_blank" rel="noopener noreferrer">
+            <span className="docs-name">{d.label}</span>
+            <span className="docs-note">{d.note}. Opens with your access code.</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export default function App() {
   const diagramRef = useRef(null)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [docsOpen, setDocsOpen] = useState(false)
   const menuId = 'mobile-menu'
   const toggleRef = useRef(null)
   const panelRef = useRef(null)
@@ -539,6 +562,17 @@ export default function App() {
               group to the far right. On mobile it holds only the menu control,
               since the booking CTA lives inside the overlay. */}
           <div className="header-actions">
+            <button
+              type="button"
+              className="docs-toggle"
+              aria-label="Open private documents (2 messages)"
+              onClick={() => setDocsOpen(true)}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 5h16v11H8l-4 4V5z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+              </svg>
+              <span className="docs-badge" aria-hidden="true">2</span>
+            </button>
             <a
               className="btn btn-primary btn-sm header-cta"
               href={BOOKING_URL}
@@ -569,6 +603,17 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {docsOpen && (
+        <div className="docs-overlay" role="dialog" aria-modal="true" aria-labelledby="docs-title" onClick={() => setDocsOpen(false)}>
+          <div className="docs-panel" onClick={(e) => e.stopPropagation()}>
+            <h2 id="docs-title">Private documents</h2>
+            <p className="docs-intro">Each document opens with the access code you were given. Codes are not shown on this page.</p>
+            <DocsList />
+            <button type="button" className="btn btn-ghost btn-sm docs-close" onClick={() => setDocsOpen(false)}>Close</button>
+          </div>
+        </div>
+      )}
 
       {/* Full-screen navigation overlay. Opaque, so the page beneath cannot
           distract. Locked into the space below the browser chrome with a

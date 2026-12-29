@@ -1887,3 +1887,92 @@ p {
     opacity: 1 !important;
   }
 }
+
+/* ---------- Private documents: header icon and dialog ---------- */
+.docs-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line-on-dark);
+  background: transparent;
+  color: var(--text-on-dark);
+  cursor: pointer;
+}
+.docs-toggle:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.docs-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.docs-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 16, 32, 0.72);
+  padding: 1.25rem;
+}
+.docs-panel {
+  width: min(460px, 100%);
+  background: var(--ink-2);
+  border: 1px solid var(--line-on-dark);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  color: var(--text-on-dark);
+}
+.docs-panel h2 {
+  font-size: 1.3rem;
+  margin-bottom: 0.5rem;
+}
+.docs-intro {
+  color: var(--muted-on-dark);
+  font-size: 0.95rem;
+  margin-bottom: 1rem;
+}
+.docs-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.docs-list a {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line-on-dark);
+  border-radius: var(--radius);
+  color: var(--text-on-dark);
+  text-decoration: none;
+}
+.docs-list a:hover {
+  border-color: var(--accent);
+}
+.docs-name {
+  font-weight: 600;
+}
+.docs-note {
+  color: var(--muted-on-dark);
+  font-size: 0.88rem;
+}
+.docs-close {
+  width: 100%;
+}
