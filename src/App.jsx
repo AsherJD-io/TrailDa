@@ -451,6 +451,8 @@ export default function App() {
 
     const cycleMs = 5200
     const travelMs = 4000
+    // Stacked (phone) layout when the stages sit one above another.
+    const stacked = () => steps.length > 1 && steps[1].getBoundingClientRect().top > steps[0].getBoundingClientRect().top + 4
 
     let raf = 0
     let running = true
@@ -497,6 +499,18 @@ export default function App() {
       const under = steps[Math.min(i, steps.length - 1)]
       const r = under.getBoundingClientRect()
       const rootRectNow = root.getBoundingClientRect()
+      if (stacked()) {
+        // Phone layout: the five stages stack vertically, so the signal runs
+        // down the left gutter, from the top of box 1 to the bottom of box 5,
+        // following the same progress value.
+        const topFirst = steps[0].getBoundingClientRect().top - rootRectNow.top
+        const bottomLast = steps[steps.length - 1].getBoundingClientRect().bottom - rootRectNow.top
+        const y = topFirst + progress * (bottomLast - topFirst)
+        line.style.top = '0px'
+        line.style.height = `${y}px`
+        line.style.transform = 'translateX(0px)'
+        return
+      }
       line.style.top = `${r.top - rootRectNow.top}px`
       line.style.height = `${r.height}px`
       line.style.height = '100%'

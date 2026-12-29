@@ -1976,3 +1976,64 @@ p {
 .docs-close {
   width: 100%;
 }
+
+/* ---------- Mobile fixes: messaging pane and pipeline ----------
+   On phones the messaging pane is taken out of the absolute overlay and laid
+   out in normal flow beneath the signal map, so it can no longer cover the
+   diagram or the hero copy. The pipeline keeps one stage per row with a
+   clear vertical connector, and the decorative beam is hidden where it
+   would cut through the cards. */
+@media (max-width: 960px) {
+  .chat-window-anchor {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: 100%;
+    margin: 0.75rem 0 0;
+    pointer-events: auto;
+  }
+  .chat-window {
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+  }
+  .diagram-meta {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 620px) {
+  .chat-window {
+    max-width: 100%;
+  }
+  .pipeline-wrap {
+    overflow: hidden;
+  }
+  .pipeline {
+    gap: 0.6rem;
+  }
+  .pipeline-step {
+    position: relative;
+    min-height: 0;
+    border: 1px solid rgba(47, 212, 196, 0.28);
+    border-radius: 12px;
+    background: #ffffff;
+    padding: 0.9rem 1rem;
+  }
+  .pipeline-step .pipeline-label {
+    color: #10182b;
+    opacity: 1;
+  }
+  .pipeline-step .pipeline-index {
+    opacity: 1;
+  }
+  /* The vertical beam travels through the gap between cards rather than
+     across their text. */
+  .pipeline-line {
+    left: 0.45rem;
+    right: auto;
+    top: 0;
+    width: 2px;
+    background: linear-gradient(180deg, rgba(47, 212, 196, 0.15), rgba(47, 212, 196, 0.85));
+  }
+}
