@@ -1978,27 +1978,33 @@ p {
 }
 
 /* ---------- Mobile fixes: messaging pane and pipeline ----------
-   On phones the messaging pane is taken out of the absolute overlay and laid
-   out in normal flow beneath the signal map, so it can no longer cover the
-   diagram or the hero copy. The pipeline keeps one stage per row with a
-   clear vertical connector, and the decorative beam is hidden where it
-   would cut through the cards. */
+   On phones the messaging pane stays an overlay on the signal map, as it is
+   on desktop, but it is kept fully inside the map card. It never reaches the
+   hero note above the card or the header, and it does not cover the map's
+   grid beyond the top band. The pipeline keeps one stage per row with a
+   clear vertical connector. */
 @media (max-width: 960px) {
-  .chat-window-anchor {
+  .diagram {
     position: relative;
-    top: auto;
-    right: auto;
-    width: 100%;
-    margin: 0.75rem 0 0;
+  }
+  .chat-window-anchor {
+    position: absolute;
+    top: 2.6rem;
+    left: 0.6rem;
+    right: 0.6rem;
+    width: auto;
+    margin: 0;
+    z-index: 3;
     pointer-events: auto;
   }
   .chat-window {
     width: 100%;
-    max-width: 320px;
+    max-width: 230px;
     margin: 0 auto;
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.07) inset;
   }
-  .diagram-meta {
-    flex-wrap: wrap;
+  .diagram-stage {
+    margin-top: 150px;
   }
 }
 
