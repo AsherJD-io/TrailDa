@@ -1977,41 +1977,21 @@ p {
   width: 100%;
 }
 
-/* ---------- Mobile fixes: messaging pane and pipeline ----------
-   On phones the messaging pane stays an overlay on the signal map, as it is
-   on desktop, but it is kept fully inside the map card. It never reaches the
-   hero note above the card or the header, and it does not cover the map's
-   grid beyond the top band. The pipeline keeps one stage per row with a
-   clear vertical connector. */
-@media (max-width: 960px) {
-  .diagram {
-    position: relative;
-  }
+/* ---------- Mobile: messaging pane ----------
+   The pane keeps the desktop placement: a tab on the upper-right edge of the
+   signal map, at the same size. Only on phones, where the 180px tab would run
+   off the screen, it is pulled inside the viewport. It never moves into the
+   hero note above the card. */
+@media (max-width: 480px) {
   .chat-window-anchor {
-    position: absolute;
-    top: 2.6rem;
-    left: 0.6rem;
-    right: 0.6rem;
-    width: auto;
-    margin: 0;
-    z-index: 3;
-    pointer-events: auto;
-  }
-  .chat-window {
-    width: 100%;
-    max-width: 230px;
-    margin: 0 auto;
-    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.07) inset;
-  }
-  .diagram-stage {
-    margin-top: 150px;
+    right: 0.4rem;
+    /* Keep the tab clear of the phase note: start it below the note,
+       inside the top of the signal map card. */
+    top: 2.2rem;
   }
 }
 
 @media (max-width: 620px) {
-  .chat-window {
-    max-width: 100%;
-  }
   .pipeline-wrap {
     overflow: hidden;
   }
